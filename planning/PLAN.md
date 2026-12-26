@@ -454,3 +454,53 @@ The container is designed to deploy to AWS App Runner, Render, or any container 
 - Portfolio visualization: heatmap renders with correct colors, P&L chart has data points
 - AI chat (mocked): send a message, receive a response, trade execution appears inline
 - SSE resilience: disconnect and verify reconnection
+
+---
+
+## 13. Review: Questions, Feedback and Simplifications
+
+Added by a documentation review on 2026-12-26. Nothing above this section was changed. Proposed answers are suggestions until accepted.
+
+### Resolve before building
+
+1. **The database volume can hide backend code (Sections 4, 11).** The volume mounts at `/app/db`, while schema and seed code lives in `backend/db/`. If the Dockerfile copies `backend/` into `/app`, the mount covers that code. *Proposal:* rename the code folder to `backend/database/`, or copy the backend to `/app/backend`.
+2. **Named volume or project folder? (Sections 4, 11)** The `docker run` command uses the named volume `finally-data`, but the text says the project's `db/` directory maps to `/app/db`. These are different. *Proposal:* keep the named volume and drop the top-level `db/` from the Docker description.
+3. **`.gitignore` will drop frontend code.** The current file ignores `lib/` at any depth, so `frontend/lib/` or `frontend/src/lib/` would silently never be committed. It also does not ignore `db/finally.db`, `node_modules/`, `.next/` or `out/`. *Proposal:* anchor the Python rules to `backend/` and add the missing entries.
+4. **Removing a watched ticker that is still held (Sections 6, 8).** Prices follow the watchlist, so a held position would lose its price and break portfolio value. *Proposal:* price the union of watchlist and open positions.
+5. **"Daily change %" has no data source (Section 10).** The cache and SSE events hold only current and previous price. *Proposal:* add `reference_price` to both: the seed price for the simulator, the previous close for Massive.
+6. **The LLM cannot report a failed trade (Section 9).** Its message is written before trades execute, and there is no second call. It could say "Bought 10 AAPL" when the trade was rejected. *Proposal:* return a result per action and have the UI show success or failure from that, not from the message.
+7. **Initialization timing (Sections 4, 7).** The text allows "startup or first request", but the price and snapshot tasks need the watchlist immediately. *Proposal:* initialize at startup only.
+
+### Questions to clarify
+
+- **SSE payload:** one event per ticker, or one event with all tickers? *Proposal:* one event with all tickers, every 500ms.
+- **Unknown tickers:** what happens when a user or the LLM adds `ZZZZ`? *Proposal:* the simulator accepts any 1-5 letter symbol with a generated seed price; Massive mode rejects symbols with no data.
+- **Trading unwatched tickers:** is it allowed? *Proposal:* only trade tickers that have a cached price; otherwise return an error.
+- **No price yet:** what do trades and portfolio totals do before the first price arrives? *Proposal:* reject the trade; value the position at average cost.
+- **Trade validation:** quantity must be positive and finite, but what is the maximum precision, and when is a tiny remaining position treated as closed?
+- **Chat history after reload:** messages are stored, but no endpoint returns them. Add `GET /api/chat`, or accept that the panel starts empty? How many messages count as "recent"?
+- **LLM failure:** what does `/api/chat` return on a timeout, a malformed response or a missing API key?
+- **Mock mode:** which inputs give which responses? E2E tests need a documented trigger, e.g. "buy" returns a fixed 1-share AAPL trade.
+- **Massive free tier:** confirm that one call can fetch all tickers on that plan. If not, 10 tickers at 5 calls/min cannot refresh every 15 seconds.
+- **Reset:** is there a way back to $10,000 other than deleting the volume?
+
+### Feedback
+
+- **API contract:** Section 8 lists paths but no response shapes, status codes or error format. Frontend and backend agents work separately, so add one example JSON per endpoint.
+- **Atomic trades:** cash, position, trade log and snapshot should be written in one transaction, since manual and AI trades can overlap.
+- **Blocking LLM call:** the cerebras skill example uses the synchronous `completion`. Inside an `async` route this would freeze price streaming for everyone. Use a plain `def` route or `acompletion`.
+- **Charting library:** Section 10 asks for canvas-based and names Recharts, which renders SVG. Lightweight Charts is canvas-based but has no treemap. Name the choice per chart.
+- **Empty charts:** the main chart starts blank on every page load because history is only collected in the browser. A small server-side buffer per ticker would fix the first impression.
+- **Local exposure:** there is no login, and chat spends the user's OpenRouter credit. Publish the port as `127.0.0.1:8000:8000`. The optional cloud deployment would need some access control.
+- **First run:** `docker run --env-file .env` fails if `.env` is missing. The start script should check and point to `.env.example`.
+- **Node version:** Node 20 is past end-of-life. Use a current LTS image.
+
+### Opportunities to simplify
+
+- **Drop `docker-compose.yml`.** The start scripts already wrap the single `docker run` command.
+- **Use natural keys.** `(user_id, ticker)` can be the primary key of `watchlist` and `positions`, removing the UUID and the extra UNIQUE constraint.
+- **Consider dropping `user_id`.** Multi-user is out of scope, and the column adds a filter to every query. Keep it only if multi-user is a real next step.
+- **Limit snapshots.** Every 30 seconds is 2,880 rows a day. Record every minute, or cap what `/api/portfolio/history` returns.
+- **Defer simulator extras.** Build basic GBM first; add correlated moves and random events once streaming works end to end.
+- **Run Playwright from the host at first.** Add the second container only when CI needs it.
+- **Set a build order.** Proposed: simulator and SSE, watchlist UI, portfolio and trading, charts, chat, Docker, E2E. Each step can be checked before the next starts.
