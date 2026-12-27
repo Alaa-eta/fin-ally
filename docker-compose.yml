@@ -1,0 +1,17 @@
+# Optional alternative to the start scripts: docker compose up --build
+name: finally
+
+services:
+  app:
+    build: .
+    image: finally
+    container_name: finally
+    env_file: .env
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    volumes:
+      - finally-data:/app/db
+
+volumes:
+  finally-data:
+    name: finally-data

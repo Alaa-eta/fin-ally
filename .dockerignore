@@ -1,0 +1,30 @@
+# Secrets
+**/.env
+**/.env.*
+
+# Not part of the image
+.git
+.claude
+planning
+scripts
+test
+db
+backend/tests
+**/*.md
+**/.DS_Store
+
+# Dependencies, caches and build output
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.next
+**/coverage
+**/*.tsbuildinfo
+frontend/out
+backend/static
+
+# Local databases (backend/db is code and stays)
+**/*.db
+**/*.db-*
