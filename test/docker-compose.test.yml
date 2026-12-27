@@ -1,0 +1,38 @@
+# The production image with a throwaway database and the mock LLM, tested from a browser container.
+# Run with ./run-docker.sh. No port is published.
+name: finally-test
+
+services:
+  # Not named "app": Chromium forces HTTPS on that host name.
+  finally-app:
+    build: ..
+    image: finally-test-app
+    environment:
+      LLM_MOCK: "true"
+      OPENROUTER_API_KEY: ""
+      MASSIVE_API_KEY: ""
+    # Anonymous, so it is removed with the container. It keeps the ownership the image gives /app/db.
+    volumes:
+      - /app/db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8000/api/health')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  playwright:
+    # Must match @playwright/test in package.json.
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    depends_on:
+      finally-app:
+        condition: service_healthy
+    init: true
+    ipc: host
+    working_dir: /work
+    environment:
+      BASE_URL: http://finally-app:8000
+      CI: "true"
+    volumes:
+      - .:/work
+      - /work/node_modules
+    command: npm run test:ci

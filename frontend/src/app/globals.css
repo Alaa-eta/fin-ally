@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-canvas: #0d1117;
+  --color-panel: #131a22;
+  --color-raised: #1d2631;
+  --color-line: #2b3643;
+  --color-ink: #dbe2ea;
+  --color-dim: #8f9dad;
+  --color-accent: #ecad0a;
+  --color-primary: #209dd7;
+  --color-submit: #753991;
+  --color-submit-hover: #8a47aa;
+  --color-white: #ffffff;
+  --color-up: #35b779;
+  --color-down: #f0605a;
+
+  --font-sans: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+
+  --animate-flash-up: flash-up 500ms ease-out;
+  --animate-flash-down: flash-down 500ms ease-out;
+
+  @keyframes flash-up {
+    from {
+      background-color: rgb(53 183 121 / 0.45);
+    }
+  }
+  @keyframes flash-down {
+    from {
+      background-color: rgb(240 96 90 / 0.45);
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-canvas);
+  }
+  body {
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+}
+
+/* Tiles are separated by the line colour showing through 1px gaps. */
+.workspace {
+  display: grid;
+  gap: 1px;
+  background: var(--color-line);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "chart" "ticket" "watch" "map" "pnl" "positions";
+  grid-template-rows: 300px auto auto 220px 220px auto;
+}
+
+@media (min-width: 700px) {
+  .workspace {
+    grid-template-columns: 272px minmax(0, 1fr);
+    grid-template-areas: "watch chart" "watch ticket" "map pnl" "positions positions";
+    grid-template-rows: minmax(380px, 1fr) auto 230px minmax(180px, auto);
+  }
+}
+
+@media (min-width: 1024px) {
+  .workspace {
+    grid-template-columns: 288px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "watch chart chart"
+      "watch ticket ticket"
+      "watch map pnl"
+      "positions positions positions";
+    grid-template-rows: minmax(0, 1fr) auto 27% 22%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@layer components {
+  .field {
+    height: 2rem;
+    padding-inline: 0.625rem;
+    background: var(--color-canvas);
+    border: 1px solid var(--color-line);
+  }
+  .field::placeholder {
+    color: var(--color-dim);
+  }
+  .submit {
+    height: 2rem;
+    padding-inline: 0.875rem;
+    font-weight: 600;
+    color: var(--color-white);
+    background: var(--color-submit);
+  }
+  .submit:hover:not(:disabled) {
+    background: var(--color-submit-hover);
+  }
+  .submit:disabled {
+    opacity: 0.5;
+  }
+}
